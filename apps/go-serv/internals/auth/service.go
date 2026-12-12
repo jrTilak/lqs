@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"crypto/rand"
 	"errors"
 	"fmt"
@@ -9,7 +10,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	apperr "github.com/jrtilak/lqs/internals/error"
 	"gorm.io/gorm"
@@ -97,8 +97,7 @@ func loginService(db *gorm.DB, r loginReq) (string, string, error) {
 }
 
 // GetMeService returns the authenticated user from the request context.
-func GetMeService(c *gin.Context) *User {
-	value, _ := c.Get("user")
-	user, _ := value.(*User)
+func GetMeService(ctx context.Context) *User {
+	user, _ := ctx.Value(userKey{}).(*User)
 	return user
 }

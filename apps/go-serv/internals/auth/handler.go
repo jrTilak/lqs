@@ -1,55 +1,45 @@
 package auth
 
 import (
-	"net/http"
+	"context"
 
-	"github.com/gin-gonic/gin"
 	apperr "github.com/jrtilak/lqs/internals/error"
 	"github.com/jrtilak/lqs/internals/response"
 	"gorm.io/gorm"
 )
 
-func requestLoginOTPHandler(c *gin.Context, db *gorm.DB) {
-	var req requestLoginReq
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.Error(c, apperr.ErrInvalidPayload)
-		return
-	}
-
-	if err := requestLoginOtpService(db, req); err != nil {
-		response.Error(c, apperr.ErrInternalServerError)
-		return
-	}
-
-	response.Success(c, http.StatusCreated, "We’ve sent a sign-in code to your email. Please check your inbox and spam folder.", nil)
+type handlers struct {
+	db *gorm.DB
 }
 
-func loginHandler(c *gin.Context, db *gorm.DB) {
-	var req loginReq
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.Error(c, apperr.ErrInvalidPayload)
-		return
+func (h handlers) requestLoginOTP(ctx context.Context, input *struct{ Body requestLoginReq }) (*response.MessageOutput, error) {
+	if err := requestLoginOtpService(h.db.WithContext(ctx), input.Body); err != nil {
+		return nil, response.Error(apperr.ErrInternalServerError)
 	}
 
-	name, sessionToken, err := loginService(db, req)
+	out := &response.MessageOutput{}
+	out.Body.Success = true
+	out.Body.Message = "We’ve sent a sign-in code to your email. Please check your inbox and spam folder."
+	return out, nil
+}
+
+func (h handlers) login(ctx context.Context, input *struct{ Body loginReq }) (*response.Output[loginData], error) {
+	name, sessionToken, err := loginService(h.db.WithContext(ctx), input.Body)
 	if err != nil {
-		response.Error(c, err)
-		return
+		return nil, response.Error(err)
 	}
 
 	message := "Welcome! You’re logged in."
 	if name != "" {
 		message = "Welcome, " + name + "! You’re logged in."
 	}
-	response.Success(c, http.StatusOK, message, gin.H{"name": name, "sessionToken": sessionToken})
+	return response.Success(message, loginData{Name: name, SessionToken: sessionToken}), nil
 }
 
-func getMeHandler(c *gin.Context) {
-	user := GetMeService(c)
+func getMeHandler(ctx context.Context, _ *struct{}) (*response.Output[*User], error) {
+	user := GetMeService(ctx)
 	if user == nil {
-		response.Error(c, apperr.ErrUnauthorized)
-		return
+		return nil, response.Error(apperr.ErrUnauthorized)
 	}
-
-	response.Success(c, http.StatusOK, "Profile loaded.", user)
+	return response.Success("Profile loaded.", user), nil
 }
