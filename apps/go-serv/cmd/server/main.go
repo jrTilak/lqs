@@ -4,10 +4,14 @@ import (
 	"log"
 
 	"github.com/gin-gonic/gin"
-	_ "github.com/joho/godotenv/autoload"
+	"github.com/jrtilak/lqs/internals/env"
 )
 
 func main() {
+	if err := env.Load(); err != nil {
+		log.Fatal(err)
+	}
+
 	db, err := connectDB()
 	if err != nil {
 		log.Fatal(err)

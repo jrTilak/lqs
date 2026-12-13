@@ -1,15 +1,14 @@
 package main
 
 import (
-	"os"
-
 	"github.com/jrtilak/lqs/internals/auth"
+	"github.com/jrtilak/lqs/internals/env"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
 
 func connectDB() (*gorm.DB, error) {
-	db, err := gorm.Open(postgres.Open(os.Getenv("DATABASE_URL")))
+	db, err := gorm.Open(postgres.Open(env.Config.DatabaseURL))
 	if err != nil {
 		return nil, err
 	}

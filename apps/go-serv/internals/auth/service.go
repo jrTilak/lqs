@@ -6,11 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
-	"os"
-	"strconv"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jrtilak/lqs/internals/env"
 	apperr "github.com/jrtilak/lqs/internals/error"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -33,12 +32,11 @@ func requestLoginOtpService(db *gorm.DB, r requestLoginReq) error {
 		return err
 	}
 
-	expiryMinutes, _ := strconv.Atoi(os.Getenv("LOGIN_OTP_EXPIRE_IN_MINS"))
 	request := LoginRequest{
 		ID:        uuid.New(),
 		UserID:    user.ID,
 		OTP:       fmt.Sprintf("%06d", otp),
-		ExpiresAt: time.Now().Add(time.Duration(expiryMinutes) * time.Minute),
+		ExpiresAt: time.Now().Add(time.Duration(env.Config.LoginOTPExpireInMins) * time.Minute),
 	}
 
 	// TODO: send email to user as well
